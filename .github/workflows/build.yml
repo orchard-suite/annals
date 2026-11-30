@@ -25,8 +25,14 @@ permissions:
 
 jobs:
   image:
-    uses: orchard-suite/pipelines/.github/workflows/image.yml@v1
-    with:
-      tag: ${{ inputs.tag }}
-      image: ghcr.io/orchard-suite/annals
-      description: "Annals: one record of what every actor did across every product"
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+    steps:
+      - uses: orchard-suite/pipelines/actions/image@v2
+        with:
+          tag: ${{ inputs.tag }}
+          image: ghcr.io/orchard-suite/annals
+          description: "Annals: one record of what every actor did across every product"
