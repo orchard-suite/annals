@@ -47,6 +47,8 @@ github.com/orchard-suite/platformkit/v3 v3.10.0 h1:rab19jrCUAHMVBR6GDZ0MrOnxyp4C
 github.com/orchard-suite/platformkit/v3 v3.10.0/go.mod h1:fRGBwW/8j1FdGc3q7eCGb1Afm/a72og3i7Ig6FnpkBc=
 github.com/orchard-suite/platformkit/v3 v3.11.1 h1:VAiUXZz5hXtPY1izBxCxZ4D6vMLaCnFjGu0nI3lANRw=
 github.com/orchard-suite/platformkit/v3 v3.11.1/go.mod h1:fRGBwW/8j1FdGc3q7eCGb1Afm/a72og3i7Ig6FnpkBc=
+github.com/orchard-suite/platformkit/v3 v3.11.3 h1:x9OSzCcHwE51dZ4AtB1nmansFYgPAshBjVuXuGOhOoQ=
+github.com/orchard-suite/platformkit/v3 v3.11.3/go.mod h1:fRGBwW/8j1FdGc3q7eCGb1Afm/a72og3i7Ig6FnpkBc=
 github.com/paulmach/orb v0.13.0 h1:r7n7mQGGF+cj/CbcivEj9J3HGK+XR+yXnvzRdq9saIw=
 github.com/paulmach/orb v0.13.0/go.mod h1:6scRWINywA2Jf05dcjOfLfxrUIMECvTSG2MVbRLxu/k=
 github.com/pborman/getopt v0.0.0-20170112200414-7148bc3a4c30/go.mod h1:85jBQOZwpVEaDAr341tbn15RS4fCAsIst0qp7i8ex1o=
