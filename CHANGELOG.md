@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.7.0](https://github.com/orchard-suite/annals/compare/v1.6.2...v1.7.0) (2026-11-30)
+
+### Features
+
+* **annals:** keep unstated changes apart ([86c1823](https://github.com/orchard-suite/annals/commit/86c18234ac5e37ae331fcdeff81fff3f591ab95d))
+
 ## [1.6.2](https://github.com/orchard-suite/annals/compare/v1.6.1...v1.6.2) (2026-11-30)
 
 ### Bug Fixes
