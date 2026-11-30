@@ -37,6 +37,7 @@ func (s *Server) API() http.Handler {
 	mux.Handle("GET /v1/proof", s.sender(s.apiProof))
 	mux.Handle("GET /v1/gate/families", s.sender(s.apiGateFamilies))
 	mux.Handle("GET /v1/gate/drafts", s.sender(s.apiGateDrafts))
+	mux.Handle("GET /v1/gate/unstated", s.sender(s.apiGateUnstated))
 	mux.Handle("GET /v1/whoami", s.sender(s.apiWhoami))
 	mcp := annalsmcp.Handler(s.store, s.cfg.Version)
 	mux.Handle("/mcp", s.sender(func(w http.ResponseWriter, r *http.Request, tok store.Token) {

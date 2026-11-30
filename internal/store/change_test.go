@@ -12,11 +12,12 @@ import (
 )
 
 // observed is a change.observed record from source with one sighting per
-// verdict, each of a stops effect on a workload, in place.
+// verdict, each of a stops effect on a workload, in place, of a stated
+// change: it carries the statement's digest.
 func observed(source, key string, at time.Time, verdicts ...string) annals.Event {
 	ev := annals.Event{At: at, Source: source, EventKey: key, Actor: annals.Actor{Kind: "system", ID: "dispatch-watch"},
 		Action: annals.Action{Verb: "change.observed", Target: annals.Target{System: "orrery", Kind: "change", ID: "run:" + key}, Outcome: "ok"},
-		Cause:  "run:" + key, CauseSource: "orrery"}
+		Cause:  "run:" + key, CauseSource: "orrery", Change: &annals.Change{AfterHash: "sha256:" + fmt.Sprintf("%064d", 1)}}
 	for i, v := range verdicts {
 		ev.Effects = append(ev.Effects, annals.Effect{Kind: "stops", Subject: annals.Subject{Blueprint: "workload", Key: fmt.Sprintf("acme-%d", i)}, Path: "in-place", Verdict: v})
 	}
@@ -52,6 +53,10 @@ func TestProofCountsWatchedChangesByKey(t *testing.T) {
 	other := observed("dispatch", "o1", t0, "harm")
 	other.Effects[0].Path = "swap"
 	evs = append(evs, other)
+	// The watch's verdict on a change nobody stated has no statement, and earns no proof.
+	unstated := observed("dispatch", "u1", t0, "harm", "harm")
+	unstated.Change = nil
+	evs = append(evs, unstated)
 	if _, err := s.Put(ctx, evs); err != nil {
 		t.Fatal(err)
 	}

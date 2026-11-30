@@ -193,8 +193,10 @@ var schema = []string{
 // cause meant before a cause could name another sender.
 //
 // proof counts what the watch saw, by effect kind, the subject's
-// blueprint, the path, and the sender. proof_feed fills it from each
-// change.observed record as it is written, so a read of one key reads one
+// blueprint, the path, and the sender. proof_feed_stated fills it from each
+// change.observed record of a stated change as it is written: one with the
+// statement's digest as its after_hash. A verdict on a change nobody stated
+// has none, and earns no proof (ORC-6006). So a read of one key reads one
 // row and never the records. A change counts once per key, by the worst
 // of its sightings: harm, then blind, then clean. Retention prunes records,
 // never proof.
@@ -216,7 +218,8 @@ var changeSchema = []string{
 		last_seen SimpleAggregateFunction(max, DateTime64(3, 'UTC'))
 	) ENGINE = AggregatingMergeTree
 	ORDER BY (kind, blueprint, path, source)`,
-	`CREATE MATERIALIZED VIEW IF NOT EXISTS proof_feed TO proof AS
+	`ALTER TABLE records ADD COLUMN IF NOT EXISTS after_hash String`,
+	`CREATE MATERIALIZED VIEW IF NOT EXISTS proof_feed_stated TO proof AS
 	SELECT kind, blueprint, path, source,
 		toUInt64(1) AS watched,
 		toUInt64(worst = 0) AS clean,
@@ -228,9 +231,12 @@ var changeSchema = []string{
 			max(multiIf(verdict = 'harm', 2, verdict = 'blind', 1, 0)) AS worst
 		FROM records
 		ARRAY JOIN effect_kinds AS kind, effect_blueprints AS blueprint, effect_paths AS path, effect_verdicts AS verdict
-		WHERE verb = 'change.observed' AND verdict != ''
+		WHERE verb = 'change.observed' AND verdict != '' AND after_hash != ''
 		GROUP BY id, source, kind, blueprint, path
 	)`,
+	// The feed before it counted the watch's verdict on a change nobody
+	// stated, which has no statement and earns no proof.
+	`DROP VIEW IF EXISTS proof_feed`,
 }
 
 // setting reads a setting, writing make's value first when it is missing.
@@ -393,7 +399,7 @@ func (s *Store) insert(ctx context.Context, evs []annals.Event) error {
 		trace_id, corrects, cause, cause_source,
 		party_ids, party_refs, party_emails,
 		effect_kinds, effect_blueprints, effect_paths, effect_verdicts,
-		body)`)
+		after_hash, body)`)
 	if err != nil {
 		return err
 	}
@@ -433,6 +439,10 @@ func (s *Store) insert(ctx context.Context, evs []annals.Event) error {
 		for i, ef := range ev.Effects {
 			kinds[i], blueprints[i], paths[i], verdicts[i] = ef.Kind, ef.Subject.Blueprint, ef.Path, ef.Verdict
 		}
+		var afterHash string
+		if ev.Change != nil {
+			afterHash = ev.Change.AfterHash
+		}
 		err = batch.Append(
 			ev.ID, ev.At, ev.ReceivedAt, ev.Source, ev.EventKey,
 			ev.Actor.Kind, ev.Actor.ID, s.masker.ActorRef(ev.Actor), runtime,
@@ -441,7 +451,7 @@ func (s *Store) insert(ctx context.Context, evs []annals.Event) error {
 			ev.TraceID, ev.Corrects, ev.Cause, causeSource,
 			partyIDs, partyRefs, partyEmails,
 			kinds, blueprints, paths, verdicts,
-			string(body),
+			afterHash, string(body),
 		)
 		if err != nil {
 			batch.Abort()

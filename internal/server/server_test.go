@@ -631,3 +631,26 @@ func TestAPIGate(t *testing.T) {
 		t.Errorf("no token: %d", resp.StatusCode)
 	}
 }
+
+// GET /v1/gate/unstated counts the changes nobody stated apart from the
+// score, and shows who made them at the token's level.
+func TestAPIGateUnstated(t *testing.T) {
+	r := newRig(t)
+	r.srv.now = func() time.Time { return time.Date(2026, 11, 27, 12, 0, 0, 0, time.UTC) }
+	r.ingest("change-stated", "change-written")
+	resp, body := r.do("GET", "/v1/gate/unstated?weeks=2", r.token("reader"), nil)
+	if resp.StatusCode != http.StatusOK || !strings.Contains(string(body), `["2026-11-23T00:00:00Z","azure-activity",1,0,0,0,0,"2026-11-26T15:02:11Z"]`) {
+		t.Errorf("by week: %d %s", resp.StatusCode, body)
+	}
+	resp, body = r.do("GET", "/v1/gate/unstated?by=actor", r.token("reader"), nil)
+	if resp.StatusCode != http.StatusOK || strings.Contains(string(body), "user@example.com") || !strings.Contains(string(body), `"p-`) {
+		t.Errorf("a reader sees a ref, never the person: %d %s", resp.StatusCode, body)
+	}
+	resp, body = r.do("GET", "/v1/gate/unstated?by=actor&thing=workload:acme-api", r.tokenReads("pii", "pii"), nil)
+	if resp.StatusCode != http.StatusOK || !strings.Contains(string(body), "user@example.com") {
+		t.Errorf("a PII reader sees the person: %d %s", resp.StatusCode, body)
+	}
+	if resp, _ := r.do("GET", "/v1/gate/unstated?by=team", r.token("reader"), nil); resp.StatusCode != http.StatusBadRequest {
+		t.Errorf("by team: %d", resp.StatusCode)
+	}
+}

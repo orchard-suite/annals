@@ -341,6 +341,50 @@ paths:
           $ref: "#/components/responses/Unauthorized"
         "500":
           $ref: "#/components/responses/StoreError"
+  /v1/gate/unstated:
+    get:
+      operationId: getGateUnstated
+      summary: The changes nobody stated, counted apart from the gate's score
+      description: >-
+        The writes an activity log recorded that no gated change made, each
+        a change of its own (ORC-6006), for the weeks asked: one row a week
+        and log, a thing, or an actor, as by asks, narrowed to one thing or
+        one actor. Each row counts the changes, those a gated path's own
+        identity made outside its runs, those the watch closed on, those it
+        saw harm in or joined an incident to, those it could see none of,
+        and the last one. An actor is shown at the token's level.
+      tags: [gate]
+      parameters:
+        - $ref: "#/components/parameters/Weeks"
+        - name: by
+          in: query
+          schema:
+            type: string
+            enum: [week, thing, actor]
+            default: week
+        - name: thing
+          in: query
+          description: One catalog entity, blueprint:key.
+          schema:
+            type: string
+        - name: actor
+          in: query
+          description: One actor, as the token's level shows them.
+          schema:
+            type: string
+      responses:
+        "200":
+          description: One row a group.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Table"
+        "400":
+          $ref: "#/components/responses/BadWeeks"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "500":
+          $ref: "#/components/responses/StoreError"
   /v1/whoami:
     get:
       operationId: whoami

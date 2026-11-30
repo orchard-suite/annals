@@ -22,7 +22,9 @@ over MCP. Read `README.md` and `docs/event.md` first.
   indexed columns, sender tokens as hashes in `tokens`, and the key that
   makes people refs in `settings`. `proof` counts what the watch saw per
   effect kind, blueprint, path, and sender, filled by the materialized
-  view `proof_feed` from each `change.observed` record, so a proof read
+  view `proof_feed_stated` from each `change.observed` record of a stated
+  change (one with an `after_hash`; a verdict on an unstated change earns
+  no proof), so a proof read
   never scans records. A schema change only adds: a column by `ALTER ...
   ADD COLUMN`, never a rewrite. ClickHouse has no unique keys, so the
   store keeps "one record per source and event_key" itself: it is the only
@@ -37,7 +39,11 @@ over MCP. Read `README.md` and `docs/event.md` first.
   `change.PackKinds`), so the pack stays the one place they are named. It
   is pure: the store hands it the records (`Store.Changes`), and
   `internal/server/gate.go` answers it as tables on `/v1/gate/families`
-  and `/v1/gate/drafts`. A person's yes is never one of its labels; only a
+  and `/v1/gate/drafts`. A change nobody stated (a `change.written`
+  record with no cause, ORC-6006) is never in those numbers: `unstated.go`
+  counts it apart, by week and log, by thing, or by actor, with what the
+  watch saw of it, on `/v1/gate/unstated`, its actors shown at the
+  token's level. A person's yes is never one of its labels; only a
   sight's verdict and a joined incident are.
 - `internal/people` decides what a caller sees of people: a reader sees
   each person as a ref, a PII reader and an admin see the person. Every

@@ -81,8 +81,8 @@ API: `POST /v1/events` (one or a batch, idempotent by `source` plus
 `event_key`), `GET /v1/events` with `since`, `until`, `actor`, `source`,
 `system`, `outcome`, `verb`, `party`, `cause`, `cause_source`, paged by cursor, `GET /v1/events/{id}`,
 `GET /v1/stats`, `GET /v1/proof` (what the watch saw for one effect kind,
-blueprint, and path), `GET /v1/gate/families` and `GET /v1/gate/drafts`
-(how the change gate scored, as tables; see [The gate's score](#the-gates-score)), `GET /v1/whoami`, and `/mcp` (streamable HTTP) with
+blueprint, and path), `GET /v1/gate/families`, `GET /v1/gate/drafts`, and `GET /v1/gate/unstated`
+(how the change gate scored, and the changes nobody stated, as tables; see [The gate's score](#the-gates-score)), `GET /v1/whoami`, and `/mcp` (streamable HTTP) with
 `annals_search`, `annals_actor_summary`, `annals_target_history`.
 
 Board: Today, a window (24 hours, 7 days, 30 days, or all time) read as
@@ -134,6 +134,25 @@ Both answer a table, `{columns, rows}`: each column its `id`, `title`, and
 `unit` and `decimals` where it has them, and each row its values in that
 order, null where a value cannot be said. They answer counts, never a
 record or a person, to any token.
+
+### Changes nobody stated
+
+A write an activity log recorded comes as a `change.written` record
+(ORC-6006). One a gated run made names that run's `change.stated` record as
+its cause. One nobody stated names no cause: it is a change of its own,
+with no statement, its effects unknown. The gate never saw it, so it earns
+no proof and is never a miss, a needless ask, or an unknown in the four
+numbers. It is counted apart.
+
+`GET /v1/gate/unstated` counts the changes nobody stated, for the weeks
+asked, grouped by `by`: `week` (one row a week and log, the default),
+`thing` (the catalog entity each touched), or `actor` (who made it). `thing`
+(`blueprint:key`) and `actor` narrow it to one. Each row counts the
+`changes`, those a gated path's own identity made outside its runs
+(`applier`), those the watch closed on (`watched`), those it saw harm in or
+joined an incident to (`harm`), those it could see none of (`blind`), and
+the `last` one. An actor is shown as the token's level shows people: a
+reader sees a ref, and a filter by actor matches what it sees.
 
 ## Annals' own records
 

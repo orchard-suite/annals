@@ -1,0 +1,13 @@
+{
+  "at": "2026-11-26T15:02:11Z",
+  "source": "orrery",
+  "event_key": "write:cloud-activity:2b0c6a10-6c1e-4f7a-9a51-2f1d3c4b5a69",
+  "actor": { "kind": "person", "id": "user@example.com", "email": "user@example.com" },
+  "action": {
+    "verb": "change.written",
+    "target": { "system": "orrery", "kind": "change", "id": "write:cloud-activity:2b0c6a10-6c1e-4f7a-9a51-2f1d3c4b5a69" },
+    "outcome": "ok"
+  },
+  "items": [{ "system": "catalog", "kind": "workload", "id": "acme-api" }],
+  "labels": { "log": "azure-activity", "log_name": "cloud-activity", "operation": "Microsoft.Web/sites/config/write", "type": "Microsoft.Web/sites", "unstated": "true" }
+}

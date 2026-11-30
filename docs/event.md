@@ -178,6 +178,23 @@ posts each to Annals as one event, mapped like this:
 | `change.after_hash` | The statement's `digest`, on every event. |
 | `labels` | `change.stated`: `applier`, and `writer` (the writer's name). `change.routed`: `route` (`no_one` or `people`), `quorum` when it goes to people, `judge` and `pack` (the judge's name and pack) when a judge answered, and `draft.<pack>` set to each draft's route. `change.decided`: `answer` (`yes` or `no`). `change.ended`: `check` (`matched`, `differed`, or `unchecked`). |
 
+A write an activity log recorded is a sixth, `change.written`, sent by the
+log's reader (ORC-6006). A write a gated run made names that run's
+`change.stated` event in `of` and carries its digest; any other is a change
+nobody stated and names neither.
+
+| Event field | From a `change.written` event |
+|---|---|
+| `actor` | Its `actor`: who the log says made the write. |
+| `action.target` | `{system: orrery, kind: change, id: <the key of the change.stated event>}` for a matched write; `{system: orrery, kind: change, id: <its own key>}` for an unstated one, a change of its own. |
+| `cause`, `cause_source`, `change.after_hash` | `of.key`, `of.sender`, and `digest`, on a matched write only. |
+| `items` | The catalog entity it touched, when it resolved to one. |
+| `labels` | `log` (the log's kind), `log_name`, `operation`, `type`, `unstated` (`true` when it names no change), and `applier` (`true` when a gated path's identity made it). |
+
+The watch's verdict on an unstated change names the write as its cause and
+carries no `change.after_hash`, since there is no statement; it earns no
+proof.
+
 A label key is a lowercase slug of at most 64 characters, so a draft's
 pack name is one too. Nothing else of a change event is posted: no
 grants, reasons, signals, or incidents. Worked examples are
@@ -186,7 +203,7 @@ grants, reasons, signals, or incidents. Worked examples are
 ### Proof
 
 Annals counts what the watch saw as it stores each `change.observed`
-record, by effect kind, the subject's blueprint, and the path. A change
+record of a stated change (one with a `change.after_hash`), by effect kind, the subject's blueprint, and the path. A change
 counts once for each key it was seen under, by the worst of its
 sightings: `harm`, then `blind`, then `clean`. A read of one key reads
 those counts, never the records, and retention never prunes them.
@@ -231,5 +248,6 @@ answers for one key, from the counts above: `{kind, blueprint, path,
 watched, clean, harm, blind, last_seen}`, with `last_seen` left out when
 nothing was watched. Add `source` to count only what one sender saw. `GET /v1/gate/families`
 and `GET /v1/gate/drafts` score the change gate from the change events, by
-week: the README's "The gate's score" says what each column counts. Every read answers at the
+week, and `GET /v1/gate/unstated` counts the changes nobody stated apart
+from them: the README's "The gate's score" says what each column counts. Every read answers at the
 token's level. The same filters are the MCP tool `annals_search` at `/mcp`.
