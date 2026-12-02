@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.8.0](https://github.com/orchard-suite/annals/compare/v1.7.1...v1.8.0) (2026-12-02)
+
+### Features
+
+* **annals:** declare product areas and features ([3d406a3](https://github.com/orchard-suite/annals/commit/3d406a33f488137d8674d58f1fbeeb8ffe980cc3))
+
 ## [1.7.1](https://github.com/orchard-suite/annals/compare/v1.7.0...v1.7.1) (2026-11-30)
 
 ### Bug Fixes
