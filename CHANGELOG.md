@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.9.0](https://github.com/orchard-suite/annals/compare/v1.8.0...v1.9.0) (2026-12-07)
+
+### Features
+
+* **annals:** read every change to a set of things ([8ddf1b1](https://github.com/orchard-suite/annals/commit/8ddf1b1dde455e2460d9a91b0e63a81663ad816a))
+
 ## [1.8.0](https://github.com/orchard-suite/annals/compare/v1.7.1...v1.8.0) (2026-12-02)
 
 ### Features
