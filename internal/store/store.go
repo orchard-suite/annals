@@ -237,6 +237,15 @@ var changeSchema = []string{
 	// The feed before it counted the watch's verdict on a change nobody
 	// stated, which has no statement and earns no proof.
 	`DROP VIEW IF EXISTS proof_feed`,
+	// things is every catalog entity a record names, blueprint:key: its
+	// catalog items, its statement's things, and its effects' subjects. It
+	// is computed from the body, so a part written before it was added
+	// reads it from its body too, and nothing is rewritten.
+	`ALTER TABLE records ADD COLUMN IF NOT EXISTS things Array(String) MATERIALIZED arrayDistinct(arrayConcat(
+		arrayMap(x -> concat(JSONExtractString(x, 'kind'), ':', JSONExtractString(x, 'id')), arrayFilter(x -> JSONExtractString(x, 'system') = 'catalog', JSONExtractArrayRaw(body, 'items'))),
+		arrayMap(x -> concat(JSONExtractString(x, 'blueprint'), ':', JSONExtractString(x, 'key')), JSONExtractArrayRaw(body, 'statement', 'things')),
+		arrayMap(x -> concat(JSONExtractString(x, 'subject', 'blueprint'), ':', JSONExtractString(x, 'subject', 'key')), JSONExtractArrayRaw(body, 'effects'))))`,
+	`ALTER TABLE records ADD INDEX IF NOT EXISTS idx_things things TYPE bloom_filter GRANULARITY 4`,
 }
 
 // setting reads a setting, writing make's value first when it is missing.
@@ -505,7 +514,11 @@ type Filter struct {
 	Cause        string
 	// CauseSource narrows to records whose cause is from this source,
 	// their own when they name none.
-	CauseSource      string
+	CauseSource string
+	// Things narrows to records that name any of these catalog entities,
+	// blueprint:key: a change that touched one, a write to one, or a
+	// sighting on one.
+	Things           []string
 	ApprovalRequired bool
 	Limit            int
 	Cursor           string
@@ -532,6 +545,8 @@ func (f Filter) match(v string) (refs, ids []string) {
 const (
 	DefaultLimit = 50
 	MaxLimit     = 500
+	// MaxThings is the most catalog entities one read names.
+	MaxThings = 1000
 )
 
 func ms(t time.Time) int64 { return t.UTC().UnixMilli() }
@@ -592,6 +607,9 @@ func (f Filter) where() (string, []any) {
 	}
 	if f.CauseSource != "" {
 		add("cause_source = ?", f.CauseSource)
+	}
+	if len(f.Things) > 0 {
+		add("hasAny(things, ?)", f.Things)
 	}
 	if f.ApprovalRequired {
 		w = append(w, "approval_required")

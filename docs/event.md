@@ -241,7 +241,11 @@ in `annals.events.refused`.
 such as `24h` or `7d`), `actor`, `party` (an id, email, or ref), `source`,
 `system`, `outcome`, `verb`, `kind`, `target`, `cause` and `cause_source`
 (together, the records an event caused, from every sender; a record whose
-cause names no source has its own), `approval=required`, `limit` (50, at most 500), and
+cause names no source has its own), `thing` (a catalog entity as `blueprint:key`,
+repeated for a set of up to 1000: the records that name any of them in
+their catalog `items`, their statement's `things`, or their effects'
+subjects, so with `since` and `until` it is every change to a set of
+things over a range, stated or not), `approval=required`, `limit` (50, at most 500), and
 `cursor` from the previous page's `next`. `GET /v1/events/{id}` returns one.
 `GET /v1/stats` is Annals at a glance. `GET /v1/proof?kind=&blueprint=&path=`
 answers for one key, from the counts above: `{kind, blueprint, path,

@@ -79,7 +79,7 @@ and an actor page lists every id of the person.
 
 API: `POST /v1/events` (one or a batch, idempotent by `source` plus
 `event_key`), `GET /v1/events` with `since`, `until`, `actor`, `source`,
-`system`, `outcome`, `verb`, `party`, `cause`, `cause_source`, paged by cursor, `GET /v1/events/{id}`,
+`system`, `outcome`, `verb`, `party`, `cause`, `cause_source`, `thing` (every record that names a set of catalog entities), paged by cursor, `GET /v1/events/{id}`,
 `GET /v1/stats`, `GET /v1/proof` (what the watch saw for one effect kind,
 blueprint, and path), `GET /v1/gate/families`, `GET /v1/gate/drafts`, and `GET /v1/gate/unstated`
 (how the change gate scored, and the changes nobody stated, as tables; see [The gate's score](#the-gates-score)), `GET /v1/whoami`, and `/mcp` (streamable HTTP) with

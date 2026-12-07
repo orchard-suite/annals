@@ -3,6 +3,7 @@ package store_test
 import (
 	"context"
 	"fmt"
+	"slices"
 	"testing"
 	"time"
 
@@ -126,5 +127,44 @@ func TestCauseAcrossSenders(t *testing.T) {
 	}
 	if stored.CauseSource != "orrery" || len(stored.Effects) != 2 || stored.Effects[1].Verdict != "blind" {
 		t.Errorf("a record keeps its cause_source and effects: %+v", stored)
+	}
+}
+
+func TestThingsFindEveryRecordThatNamesAnEntity(t *testing.T) {
+	s := open(t)
+	ctx := context.Background()
+	stated := example(t, "change-stated")
+	// A statement names its things in full; the items and effects are only
+	// the first of them, so its things alone must find it.
+	stated.Items, stated.Effects = nil, nil
+	written := example(t, "change-written")
+	seen := example(t, "change-observed")
+	other := observed("dispatch", "o1", seen.At, "clean")
+	other.Effects[0].Subject.Key = "acme-other"
+	if _, err := s.Put(ctx, []annals.Event{stated, written, seen, other}); err != nil {
+		t.Fatal(err)
+	}
+	cases := []struct {
+		things []string
+		want   []string
+	}{
+		{[]string{"workload:acme-api-prod"}, []string{"change.stated"}},
+		{[]string{"workload:acme-api"}, []string{"change.observed", "change.written"}},
+		{[]string{"workload:acme-web", "workload:acme-api-prod"}, []string{"change.observed", "change.stated"}},
+		{[]string{"workload:nothing"}, nil},
+	}
+	for _, c := range cases {
+		page, err := s.Query(ctx, Filter{Things: c.things})
+		if err != nil {
+			t.Fatal(err)
+		}
+		var got []string
+		for _, ev := range page.Events {
+			got = append(got, ev.Action.Verb)
+		}
+		slices.Sort(got)
+		if !slices.Equal(got, c.want) {
+			t.Errorf("%v: %v, want %v", c.things, got, c.want)
+		}
 	}
 }

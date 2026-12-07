@@ -15,6 +15,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"log/slog"
 	"net/http"
 	"net/url"
@@ -246,6 +247,9 @@ func parseFilter(q url.Values) (store.Filter, error) {
 	f.Party = q.Get("party")
 	f.Cause = q.Get("cause")
 	f.CauseSource = q.Get("cause_source")
+	if f.Things = q["thing"]; len(f.Things) > store.MaxThings {
+		return f, fmt.Errorf("at most %d things", store.MaxThings)
+	}
 	f.ApprovalRequired = q.Get("approval") == "required"
 	f.Cursor = q.Get("cursor")
 	if v := q.Get("limit"); v != "" {

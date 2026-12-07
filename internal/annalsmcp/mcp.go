@@ -103,19 +103,20 @@ func (t *tools) events(evs []annals.Event) []annals.Event {
 }
 
 type SearchIn struct {
-	Since       string `json:"since,omitempty" jsonschema:"RFC 3339 time or a span back from now such as 24h or 7d"`
-	Until       string `json:"until,omitempty" jsonschema:"RFC 3339 time or a span back from now"`
-	Actor       string `json:"actor,omitempty" jsonschema:"actor.id, or a person's ref"`
-	Party       string `json:"party,omitempty" jsonschema:"a party's id, email, or ref: who a thing was shared with or who was added"`
-	Cause       string `json:"cause,omitempty" jsonschema:"an event_key; finds the records it caused, such as the tool calls behind a prompt. Pair with cause_source."`
-	CauseSource string `json:"cause_source,omitempty" jsonschema:"the source of the record cause names; finds what it caused from every sender"`
-	Source      string `json:"source,omitempty" jsonschema:"the product that sent the event"`
-	System      string `json:"system,omitempty" jsonschema:"action.target.system"`
-	Outcome     string `json:"outcome,omitempty" jsonschema:"ok, refused, or failed"`
-	Verb        string `json:"verb,omitempty" jsonschema:"action.verb such as file.write"`
-	Approval    bool   `json:"approval_required,omitempty" jsonschema:"only events whose authority required approval"`
-	Limit       int    `json:"limit,omitempty" jsonschema:"events per page, 50 by default, 500 at most"`
-	Cursor      string `json:"cursor,omitempty" jsonschema:"the next cursor from an earlier page"`
+	Since       string   `json:"since,omitempty" jsonschema:"RFC 3339 time or a span back from now such as 24h or 7d"`
+	Until       string   `json:"until,omitempty" jsonschema:"RFC 3339 time or a span back from now"`
+	Actor       string   `json:"actor,omitempty" jsonschema:"actor.id, or a person's ref"`
+	Party       string   `json:"party,omitempty" jsonschema:"a party's id, email, or ref: who a thing was shared with or who was added"`
+	Cause       string   `json:"cause,omitempty" jsonschema:"an event_key; finds the records it caused, such as the tool calls behind a prompt. Pair with cause_source."`
+	CauseSource string   `json:"cause_source,omitempty" jsonschema:"the source of the record cause names; finds what it caused from every sender"`
+	Source      string   `json:"source,omitempty" jsonschema:"the product that sent the event"`
+	System      string   `json:"system,omitempty" jsonschema:"action.target.system"`
+	Outcome     string   `json:"outcome,omitempty" jsonschema:"ok, refused, or failed"`
+	Verb        string   `json:"verb,omitempty" jsonschema:"action.verb such as file.write"`
+	Things      []string `json:"things,omitempty" jsonschema:"catalog entities as blueprint:key; finds every record that names any of them, such as each change that touched one, stated or not, and each sighting on one"`
+	Approval    bool     `json:"approval_required,omitempty" jsonschema:"only events whose authority required approval"`
+	Limit       int      `json:"limit,omitempty" jsonschema:"events per page, 50 by default, 500 at most"`
+	Cursor      string   `json:"cursor,omitempty" jsonschema:"the next cursor from an earlier page"`
 }
 
 type SearchOut struct {
@@ -143,8 +144,11 @@ func (t *tools) search(ctx context.Context, _ *mcp.CallToolRequest, in SearchIn)
 }
 
 func filterFrom(in SearchIn) (store.Filter, error) {
-	f := store.Filter{Actor: in.Actor, Party: in.Party, Cause: in.Cause, CauseSource: in.CauseSource, Source: in.Source, System: in.System, Outcome: in.Outcome, Verb: in.Verb, ApprovalRequired: in.Approval, Limit: in.Limit, Cursor: in.Cursor}
+	f := store.Filter{Actor: in.Actor, Party: in.Party, Cause: in.Cause, CauseSource: in.CauseSource, Source: in.Source, System: in.System, Outcome: in.Outcome, Verb: in.Verb, ApprovalRequired: in.Approval, Limit: in.Limit, Cursor: in.Cursor, Things: in.Things}
 	var err error
+	if len(in.Things) > store.MaxThings {
+		return f, fmt.Errorf("at most %d things", store.MaxThings)
+	}
 	if f.Since, err = parseTime(in.Since); err != nil {
 		return f, fmt.Errorf("since: %w", err)
 	}

@@ -158,6 +158,15 @@ paths:
           description: The target's id, or a ref when the target is a person.
           schema:
             type: string
+        - name: thing
+          in: query
+          description: "A catalog entity as blueprint:key, repeated for a set of up to 1000. Only records that name any of them: each change that touched one, stated or not, and each sighting on one. With since and until, every change to a set of things over a range."
+          style: form
+          explode: true
+          schema:
+            type: array
+            items:
+              type: string
         - name: approval
           in: query
           description: With required, only events whose action needed an approval.
