@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.10.0](https://github.com/orchard-suite/annals/compare/v1.9.0...v1.10.0) (2026-12-13)
+
+### Features
+
+* **annals:** move the released branch per release ([72473ad](https://github.com/orchard-suite/annals/commit/72473adbc418de60f878b03c0cf80249a00378ee))
+
 ## [1.9.0](https://github.com/orchard-suite/annals/compare/v1.8.0...v1.9.0) (2026-12-07)
 
 ### Features
