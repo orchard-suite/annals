@@ -5,6 +5,7 @@
 # it in the estate's platform pillars (plat_pillar); an API key is the
 # providing service's key and its id.
 service: github/orchard-suite/annals/cmd/annalsd
+program: annals
 icon:
   name: annals
   file: logo.svg
@@ -21,14 +22,14 @@ provides:
   kind: rest
   description: One record of what every actor (person, agent, or system) did, posted by every product.
   spec: openapi.yaml
-# What Annals lets people and agents do: product areas, and in each the
+# What Annals lets people and agents do: domains, and in each the
 # features, every one a named group of surfaces (Orchard decision 1011).
 # Pages are the board's page routes, api the other routes on both ports,
 # tools the MCP tools, jobs the background passes, and events the names
 # the board sends and Annals' own records. The health check, the MCP
 # transport, the telemetry relay, the static files, and the install files
 # are plumbing.
-areas:
+domains:
 - id: records
   title: Records
 - id: change-gate
@@ -38,13 +39,13 @@ areas:
 features:
 - id: posting
   title: Posting events
-  area: records
+  domain: records
   status: released
   surfaces:
     api: ["POST /v1/events"]
 - id: today
   title: Today
-  area: records
+  domain: records
   status: released
   surfaces:
     pages: [/]
@@ -52,7 +53,7 @@ features:
     events: [page.open]
 - id: search
   title: Search records
-  area: records
+  domain: records
   status: released
   surfaces:
     pages: [/records, "/events/{id}"]
@@ -61,58 +62,58 @@ features:
     events: [filter.apply]
 - id: actor-history
   title: Actor history
-  area: records
+  domain: records
   status: released
   surfaces:
     pages: ["/actors/{id}"]
     tools: [annals_actor_summary]
 - id: target-history
   title: Target history
-  area: records
+  domain: records
   status: released
   surfaces:
     pages: ["/targets/{system}/{kind}/{id}"]
     tools: [annals_target_history]
 - id: m365
   title: Microsoft 365 collector
-  area: records
+  domain: records
   status: released
   surfaces:
     commands: [annals-m365]
 - id: retention
   title: Retention
-  area: records
+  domain: records
   status: released
   surfaces:
     jobs: [retention]
     events: [retention.prune]
 - id: approvals
   title: Approvals
-  area: change-gate
+  domain: change-gate
   status: released
   surfaces:
     pages: [/approvals]
 - id: gate-score
   title: Gate score
-  area: change-gate
+  domain: change-gate
   status: released
   surfaces:
     api: ["GET /v1/gate/families", "GET /v1/gate/drafts"]
 - id: unstated
   title: Changes nobody stated
-  area: change-gate
+  domain: change-gate
   status: released
   surfaces:
     api: ["GET /v1/gate/unstated"]
 - id: proof
   title: Proof
-  area: change-gate
+  domain: change-gate
   status: released
   surfaces:
     api: ["GET /v1/proof"]
 - id: tokens
   title: Sender tokens
-  area: access
+  domain: access
   status: released
   surfaces:
     pages: [/tokens]
@@ -120,7 +121,7 @@ features:
     events: [token.issue, token.revoke, token.copy]
 - id: people
   title: People directory
-  area: access
+  domain: access
   status: released
   surfaces:
     api: ["POST /actors/{id}/link", "POST /actors/{id}/unlink"]
