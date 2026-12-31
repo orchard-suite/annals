@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.12.1](https://github.com/orchard-suite/annals/compare/v1.12.0...v1.12.1) (2026-12-31)
+
+### Bug Fixes
+
+* **annals:** take the newest security patches ([0a9e6ad](https://github.com/orchard-suite/annals/commit/0a9e6ad116b309a9f7f0547bb9f5f3b2b6f4dbdb))
+
 ## [1.12.0](https://github.com/orchard-suite/annals/compare/v1.11.0...v1.12.0) (2026-12-31)
 
 ### Features
