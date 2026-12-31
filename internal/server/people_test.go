@@ -24,7 +24,7 @@ func twoIDs(t *testing.T, r *rig) {
 	for i, id := range []string{patOID, "beacon-user-7"} {
 		ev := annals.Event{At: time.Now().Add(-time.Duration(i) * time.Minute), Source: "test", Actor: annals.Actor{Kind: "person", ID: id},
 			Action: annals.Action{Verb: "file.share", Target: annals.Target{System: "sharepoint", Kind: "file", ID: "f1"}, Outcome: "ok"}}
-		if rc := r.srv.Ingest(context.Background(), []annals.Event{ev}, "test")[0]; rc.Status != "stored" {
+		if rc := r.srv.Ingest(context.Background(), []annals.Event{ev}, Sender{Source: "test"})[0]; rc.Status != "stored" {
 			t.Fatal(rc)
 		}
 	}

@@ -36,6 +36,7 @@ func (r *rig) form(path string, form url.Values, headers map[string]string) (*ht
 	req, _ := http.NewRequest("POST", r.session.URL+path, strings.NewReader(form.Encode()))
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	req.Header.Set("Origin", "https://annals.example.com")
+	req.Host = "annals.example.com"
 	for k, v := range headers {
 		req.Header.Set(k, v)
 	}

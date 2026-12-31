@@ -52,16 +52,17 @@ func run(log *slog.Logger) error {
 	}
 	log.Info("gate kinds read", "pack", gateSettings.Pack, "kinds", gateSettings.Families(), "max_blind", gateSettings.MaxBlind)
 	cfg := server.Config{
-		PublicURL:  os.Getenv("PUBLIC_URL"),
-		ReaderRole: env("READER_ROLE", "Reader"),
-		PIIRole:    env("PII_ROLE", "PiiReader"),
-		AdminRole:  env("ADMIN_ROLE", "Admin"),
-		FaroURL:    os.Getenv("FARO_URL"),
-		FaroKey:    os.Getenv("FARO_API_KEY"),
-		Retention:  policy,
-		AreaWords:  strings.Split(os.Getenv("AREA_WORDS"), ","),
-		Gate:       gateSettings,
-		Version:    version,
+		PublicURL:     os.Getenv("PUBLIC_URL"),
+		ReaderRole:    env("READER_ROLE", "Reader"),
+		PIIRole:       env("PII_ROLE", "PiiReader"),
+		AdminRole:     env("ADMIN_ROLE", "Admin"),
+		FaroURL:       os.Getenv("FARO_URL"),
+		FaroKey:       os.Getenv("FARO_API_KEY"),
+		Retention:     policy,
+		AreaWords:     strings.Split(os.Getenv("AREA_WORDS"), ","),
+		Gate:          gateSettings,
+		Version:       version,
+		AddressHeader: os.Getenv("CLIENT_ADDRESS_HEADER"),
 	}
 	dsn := os.Getenv("CLICKHOUSE_URL")
 	if dsn == "" {
@@ -97,8 +98,8 @@ func run(log *slog.Logger) error {
 		name, addr string
 		handler    http.Handler
 	}{
-		{"session", env("SESSION_ADDR", ":8080"), srv.Session()},
-		{"api", env("API_ADDR", ":8081"), srv.API()},
+		{"session", env("SESSION_ADDR", ":8080"), telemetry.Handler(srv.Session(), "session")},
+		{"api", env("API_ADDR", ":8081"), telemetry.Handler(srv.API(), "api")},
 	}
 	errs := make(chan error, len(listeners))
 	servers := make([]*http.Server, 0, len(listeners))

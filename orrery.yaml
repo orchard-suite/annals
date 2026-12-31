@@ -117,8 +117,8 @@ features:
   status: released
   surfaces:
     pages: [/tokens]
-    api: ["POST /tokens", "POST /tokens/{id}/revoke", "GET /v1/whoami"]
-    events: [token.issue, token.revoke, token.copy]
+    api: ["POST /tokens", "POST /tokens/{id}/revoke", "POST /tokens/{id}/watches", "GET /v1/whoami"]
+    events: [token.issue, token.revoke, token.watches, token.copy]
 - id: people
   title: People directory
   domain: access

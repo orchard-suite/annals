@@ -628,6 +628,9 @@ components:
           type: string
           enum: [reader, pii]
           description: How much of a person the token sees.
+        watches:
+          type: boolean
+          description: Whether the token may post change.observed, what a watch saw of a change, which counts as proof. Left out when it may not.
         created:
           type: string
           format: date-time

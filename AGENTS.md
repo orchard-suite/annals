@@ -77,7 +77,7 @@ over MCP. Read `README.md` and `docs/event.md` first.
   `annals_target_history`.
 - `internal/retention` deletes records by age per source, hourly.
 - `internal/selfaudit` writes Annals' own records under source
-  `annals` (`token.issue`, `token.revoke`, `people.view`,
+  `annals` (`token.issue`, `token.revoke`, `token.watches`, `people.view`,
   `people.link`, `people.unlink`, `retention.prune`), validated like
   any event and put straight into the
   store. A write never blocks or fails the action it records: it runs on
@@ -110,7 +110,12 @@ over MCP. Read `README.md` and `docs/event.md` first.
 - Every change on the session port checks `Origin` against `PUBLIC_URL`.
 - A token's secret is shown once and only its hash is stored. A token posts
   as one `source` and reads at one level, `reader` or `pii`. Tokens never
-  administer.
+  administer. Only a token an admin lets watch (`watches`) posts
+  `change.observed`, which counts as proof. Whoever changes a token that
+  exists holds `tokWrite` from reading it on.
+- Both ports are `guard.Port`s: a route is shut to a stranger until its
+  pattern is on the port's public list with a reason, and `shut_test.go`
+  walks every route. `cmd/annalsd` wraps each in the telemetry handler.
 - Logs are JSON lines on stdout with `trace_id`. Log both branches of every
   decision about who is let in and every refused event with its reason.
 - Metric attributes are low-cardinality: a source, an outcome, a reason.

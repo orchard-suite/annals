@@ -1,5 +1,6 @@
 // Package selfaudit records what Annals itself does as ordinary records
-// under the source "annals": tokens issued and revoked, people shown to a
+// under the source "annals": tokens issued and revoked, which of them
+// may say what a watch saw, people shown to a
 // caller who may see them, ids an admin tied to a person or untied, and
 // records deleted by retention.
 //
@@ -13,6 +14,7 @@ import (
 	"context"
 	"fmt"
 	"log/slog"
+	"strconv"
 	"sync"
 	"time"
 
@@ -29,6 +31,7 @@ const Source = "annals"
 const (
 	VerbTokenIssue     = "token.issue"
 	VerbTokenRevoke    = "token.revoke"
+	VerbTokenWatches   = "token.watches"
 	VerbPeopleView     = "people.view"
 	VerbRetentionPrune = "retention.prune"
 	VerbPeopleLink     = "people.link"
@@ -97,16 +100,27 @@ func (a *Auditor) TokenRevoked(ctx context.Context, by string, tok store.Token) 
 	a.token(ctx, VerbTokenRevoke, by, tok)
 }
 
+// TokenWatches records that by, the admin's email, said whether tok may say
+// what a watch saw.
+func (a *Auditor) TokenWatches(ctx context.Context, by string, tok store.Token) {
+	a.token(ctx, VerbTokenWatches, by, tok)
+}
+
 func (a *Auditor) token(ctx context.Context, verb, by string, tok store.Token) {
+	key := verb + ":" + tok.ID
+	if verb == VerbTokenWatches {
+		// A token's grant may change more than once.
+		key += ":" + a.now().UTC().Format(time.RFC3339Nano)
+	}
 	a.write(ctx, annals.Event{
-		EventKey: verb + ":" + tok.ID,
+		EventKey: key,
 		Actor:    person(by),
 		Action: annals.Action{
 			Verb:    verb,
 			Target:  annals.Target{System: Source, Kind: "token", ID: tok.ID, Title: tok.Name},
 			Outcome: "ok",
 		},
-		Labels: map[string]string{"source": tok.Source, "reads": tok.Reads},
+		Labels: map[string]string{"source": tok.Source, "reads": tok.Reads, "watches": strconv.FormatBool(tok.Watches)},
 	}, nil)
 }
 

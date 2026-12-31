@@ -104,7 +104,9 @@ refused with `email_in_text`.
    event with `corrects` set to the old `id`. Both stay; the board shows them
    together.
 5. **One `source` per token.** Annals issues a token for a source. An
-   event that claims another source is refused with `source_mismatch`.
+   event that claims another source is refused with `source_mismatch`. `change.observed` is a watch's word
+   and counts as proof: a token no admin lets watch is refused with
+   `not_a_watch`.
 6. **Retries are safe when `event_key` is set.** Use the product's own row
    id, job step, or tool call id. Without a key every post is a new record.
 7. **A cause is a key, not an id.** Set `cause` to the `event_key` the cause

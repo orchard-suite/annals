@@ -35,10 +35,13 @@ var lowerBase32 = base32.NewEncoding("abcdefghijklmnopqrstuvwxyz234567").WithPad
 // Token lets one sender post events for one source and read Annals at
 // one level. Only its hash is kept.
 type Token struct {
-	ID        string    `json:"id"`
-	Name      string    `json:"name"`
-	Source    string    `json:"source"`
-	Reads     string    `json:"reads"`
+	ID     string `json:"id"`
+	Name   string `json:"name"`
+	Source string `json:"source"`
+	Reads  string `json:"reads"`
+	// Watches lets the token say what a watch saw of a change, which counts
+	// as proof. An admin gives it to the watch alone.
+	Watches   bool      `json:"watches,omitempty"`
 	Created   time.Time `json:"created"`
 	CreatedBy string    `json:"created_by,omitempty"`
 	LastUsed  time.Time `json:"last_used,omitzero"`
@@ -77,7 +80,67 @@ func (s *Store) Mint(ctx context.Context, name, source, reads, by string) (strin
 	return secret, tok, nil
 }
 
-// writeToken writes the token's current row. The newest version wins.
+// SetWatches says whether a live token may say what a watch saw of a change.
+func (s *Store) SetWatches(ctx context.Context, id string, watches bool) (Token, error) {
+	s.tokWrite.Lock()
+	defer s.tokWrite.Unlock()
+	tok, ok := s.liveToken(id)
+	if !ok {
+		return Token{}, ErrNotFound
+	}
+	tok.Watches = watches
+	if err := s.writeToken(ctx, tok); err != nil {
+		return Token{}, err
+	}
+	s.tokMu.Lock()
+	s.tokens[tok.hash] = tok
+	s.tokMu.Unlock()
+	return tok, nil
+}
+
+// liveToken finds a live token by its id.
+func (s *Store) liveToken(id string) (Token, bool) {
+	s.tokMu.RLock()
+	defer s.tokMu.RUnlock()
+	for _, t := range s.tokens {
+		if t.ID == id {
+			return t, true
+		}
+	}
+	return Token{}, false
+}
+
+// seedWatches gives the grant, once, to every live token whose source had
+// already said what a watch saw when tokens began to carry it.
+func (s *Store) seedWatches(ctx context.Context) error {
+	_, err := s.setting(ctx, "watches_seeded", func() (string, error) {
+		all, err := s.Tokens(ctx)
+		if err != nil {
+			return "", err
+		}
+		for _, t := range all {
+			if !t.RevokedAt.IsZero() {
+				continue
+			}
+			var seen uint64
+			if err := s.conn.QueryRow(ctx, `SELECT count() FROM proof WHERE source = ?`, t.Source).Scan(&seen); err != nil {
+				return "", err
+			}
+			if seen == 0 {
+				continue
+			}
+			t.Watches = true
+			if err := s.writeToken(ctx, t); err != nil {
+				return "", err
+			}
+		}
+		return "yes", nil
+	})
+	return err
+}
+
+// writeToken writes the token's current row. The newest version wins, so
+// whoever changes a token that exists holds tokWrite from reading it on.
 func (s *Store) writeToken(ctx context.Context, t Token) error {
 	var lastUsed, revoked *time.Time
 	if !t.LastUsed.IsZero() {
@@ -86,8 +149,8 @@ func (s *Store) writeToken(ctx context.Context, t Token) error {
 	if !t.RevokedAt.IsZero() {
 		revoked = &t.RevokedAt
 	}
-	return s.conn.Exec(ctx, `INSERT INTO tokens (id, name, source, reads, hash, created, created_by, last_used, revoked_at, version) VALUES (?,?,?,?,?,?,?,?,?,?)`,
-		t.ID, t.Name, t.Source, t.Reads, t.hash, t.Created, t.CreatedBy, lastUsed, revoked, uint64(time.Now().UnixNano()))
+	return s.conn.Exec(ctx, `INSERT INTO tokens (id, name, source, reads, watches, hash, created, created_by, last_used, revoked_at, version) VALUES (?,?,?,?,?,?,?,?,?,?,?)`,
+		t.ID, t.Name, t.Source, t.Reads, t.Watches, t.hash, t.Created, t.CreatedBy, lastUsed, revoked, uint64(time.Now().UnixNano()))
 }
 
 func (s *Store) loadTokens(ctx context.Context) error {
@@ -126,42 +189,53 @@ func (s *Store) Verify(ctx context.Context, secret string) (Token, bool) {
 	}
 	now := time.Now().UTC().Truncate(time.Millisecond)
 	if now.Sub(tok.LastUsed) > lastUsedEvery {
-		tok.LastUsed = now
-		s.tokMu.Lock()
-		if _, live := s.tokens[h]; live {
-			s.tokens[h] = tok
-		}
-		s.tokMu.Unlock()
-		// A missed last-use write never refuses the caller.
-		_ = s.writeToken(ctx, tok)
+		return s.used(ctx, h, now)
 	}
+	return tok, true
+}
+
+// used notes that the token with hash h was used at now. A token revoked
+// since it was found is not written again, and opens nothing.
+func (s *Store) used(ctx context.Context, h string, now time.Time) (Token, bool) {
+	s.tokWrite.Lock()
+	defer s.tokWrite.Unlock()
+	s.tokMu.Lock()
+	tok, live := s.tokens[h]
+	if live {
+		tok.LastUsed = now
+		s.tokens[h] = tok
+	}
+	s.tokMu.Unlock()
+	if !live {
+		return Token{}, false
+	}
+	// A missed last-use write never refuses the caller.
+	_ = s.writeToken(ctx, tok)
 	return tok, true
 }
 
 // Revoke ends a token and returns it as it now stands. The row stays so the
 // Tokens page can say it was.
 func (s *Store) Revoke(ctx context.Context, id string) (Token, error) {
-	s.tokMu.Lock()
-	var tok Token
-	found := false
-	for h, t := range s.tokens {
-		if t.ID == id {
-			tok, found = t, true
-			delete(s.tokens, h)
-			break
-		}
-	}
-	s.tokMu.Unlock()
-	if !found {
+	s.tokWrite.Lock()
+	defer s.tokWrite.Unlock()
+	tok, ok := s.liveToken(id)
+	if !ok {
 		return Token{}, ErrNotFound
 	}
 	tok.RevokedAt = time.Now().UTC().Truncate(time.Millisecond)
-	return tok, s.writeToken(ctx, tok)
+	if err := s.writeToken(ctx, tok); err != nil {
+		return Token{}, err
+	}
+	s.tokMu.Lock()
+	delete(s.tokens, tok.hash)
+	s.tokMu.Unlock()
+	return tok, nil
 }
 
 // Tokens lists every token, live first, newest first.
 func (s *Store) Tokens(ctx context.Context) ([]Token, error) {
-	rows, err := s.conn.Query(ctx, `SELECT id, name, source, reads, hash, created, created_by, last_used, revoked_at
+	rows, err := s.conn.Query(ctx, `SELECT id, name, source, reads, watches, hash, created, created_by, last_used, revoked_at
 		FROM tokens FINAL ORDER BY isNotNull(revoked_at), created DESC`)
 	if err != nil {
 		return nil, err
@@ -171,7 +245,7 @@ func (s *Store) Tokens(ctx context.Context) ([]Token, error) {
 	for rows.Next() {
 		var t Token
 		var lastUsed, revoked *time.Time
-		if err := rows.Scan(&t.ID, &t.Name, &t.Source, &t.Reads, &t.hash, &t.Created, &t.CreatedBy, &lastUsed, &revoked); err != nil {
+		if err := rows.Scan(&t.ID, &t.Name, &t.Source, &t.Reads, &t.Watches, &t.hash, &t.Created, &t.CreatedBy, &lastUsed, &revoked); err != nil {
 			return nil, err
 		}
 		if lastUsed != nil {

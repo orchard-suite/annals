@@ -11,7 +11,7 @@ import (
 	"strings"
 
 	"github.com/orchard-suite/platformkit/v3/annals"
-	"github.com/orchard-suite/platformkit/v3/telemetry"
+	"github.com/orchard-suite/platformkit/v3/guard"
 
 	"github.com/orchard-suite/annals/internal/annalsmcp"
 	"github.com/orchard-suite/annals/internal/people"
@@ -25,27 +25,37 @@ const maxBody = 8 << 20
 
 // API is the machine port. It trusts a bearer token it issued and nothing
 // else; /healthz is the one open route.
-func (s *Server) API() http.Handler {
-	mux := http.NewServeMux()
+func (s *Server) API() *guard.Port {
+	mux := guard.NewMux()
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) {
 		w.Write([]byte("ok\n"))
 	})
-	mux.Handle("POST /v1/events", s.sender(s.apiPost))
-	mux.Handle("GET /v1/events", s.sender(s.apiList))
-	mux.Handle("GET /v1/events/{id}", s.sender(s.apiGet))
-	mux.Handle("GET /v1/stats", s.sender(s.apiStats))
-	mux.Handle("GET /v1/proof", s.sender(s.apiProof))
-	mux.Handle("GET /v1/gate/families", s.sender(s.apiGateFamilies))
-	mux.Handle("GET /v1/gate/drafts", s.sender(s.apiGateDrafts))
-	mux.Handle("GET /v1/gate/unstated", s.sender(s.apiGateUnstated))
-	mux.Handle("GET /v1/whoami", s.sender(s.apiWhoami))
+	mux.Handle("POST /v1/events", s.bearer(s.apiPost))
+	mux.Handle("GET /v1/events", s.bearer(s.apiList))
+	mux.Handle("GET /v1/events/{id}", s.bearer(s.apiGet))
+	mux.Handle("GET /v1/stats", s.bearer(s.apiStats))
+	mux.Handle("GET /v1/proof", s.bearer(s.apiProof))
+	mux.Handle("GET /v1/gate/families", s.bearer(s.apiGateFamilies))
+	mux.Handle("GET /v1/gate/drafts", s.bearer(s.apiGateDrafts))
+	mux.Handle("GET /v1/gate/unstated", s.bearer(s.apiGateUnstated))
+	mux.Handle("GET /v1/whoami", s.bearer(s.apiWhoami))
 	mcp := annalsmcp.Handler(s.store, s.cfg.Version)
-	mux.Handle("/mcp", s.sender(func(w http.ResponseWriter, r *http.Request, tok store.Token) {
+	mux.Handle("/mcp", s.bearer(func(w http.ResponseWriter, r *http.Request, tok store.Token) {
 		ctx := annalsmcp.WithLevel(r.Context(), tok.Level())
 		ctx = annalsmcp.WithShown(ctx, func() { s.tokenShownPeople(r, tok, selfaudit.DoorMCP) })
 		mcp.ServeHTTP(w, r.WithContext(ctx))
 	}))
-	return telemetry.Handler(mux, "api")
+	return s.port(mux, guard.Config{
+		Kind:   guard.Machines,
+		Public: []guard.Door{{Pattern: "GET /healthz", Why: "the kubelet asks whether the process is up, and it says nothing else"}},
+		Refuse: func(w http.ResponseWriter, _ *http.Request, status int, msg string) {
+			reason := "no_token"
+			if status != http.StatusUnauthorized {
+				reason = "refused"
+			}
+			writeError(w, status, msg, reason)
+		},
+	})
 }
 
 // tokenShownPeople keeps a people.view record when a token that reads
@@ -69,10 +79,13 @@ func (s *Server) apiWhoami(w http.ResponseWriter, r *http.Request, tok store.Tok
 	writeJSON(w, http.StatusOK, tok)
 }
 
+// sender is who a token posts as.
+func sender(tok store.Token) Sender { return Sender{Source: tok.Source, Watches: tok.Watches} }
+
 type senderHandler func(http.ResponseWriter, *http.Request, store.Token)
 
-// sender admits a request that carries a live token, and nothing else.
-func (s *Server) sender(next senderHandler) http.Handler {
+// bearer admits a request that carries a live token, and nothing else.
+func (s *Server) bearer(next senderHandler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		secret, ok := strings.CutPrefix(r.Header.Get("Authorization"), "Bearer ")
 		if !ok {
@@ -111,7 +124,7 @@ func (s *Server) apiPost(w http.ResponseWriter, r *http.Request, tok store.Token
 			writeError(w, http.StatusRequestEntityTooLarge, "a batch holds at most 1000 events", "too_many")
 			return
 		}
-		receipts := s.Ingest(r.Context(), batch, tok.Source)
+		receipts := s.Ingest(r.Context(), batch, sender(tok))
 		stored := 0
 		for _, rc := range receipts {
 			if rc.Status == "stored" {
@@ -127,7 +140,7 @@ func (s *Server) apiPost(w http.ResponseWriter, r *http.Request, tok store.Token
 		s.refusedBody(w, r, tok, err)
 		return
 	}
-	rc := s.Ingest(r.Context(), []annals.Event{ev}, tok.Source)[0]
+	rc := s.Ingest(r.Context(), []annals.Event{ev}, sender(tok))[0]
 	rc.Index = 0
 	switch rc.Status {
 	case "stored":

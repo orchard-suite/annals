@@ -26,6 +26,7 @@ import (
 	"github.com/orchard-suite/platformkit/v3/change"
 	"github.com/orchard-suite/platformkit/v3/door"
 	"github.com/orchard-suite/platformkit/v3/faro"
+	"github.com/orchard-suite/platformkit/v3/guard"
 
 	"github.com/orchard-suite/annals/internal/gate"
 	"github.com/orchard-suite/annals/internal/metrics"
@@ -57,8 +58,11 @@ type Config struct {
 	AreaWords []string
 	// Gate scores the change gate: the effect kinds the estate names and
 	// how blind a family's watch may be and still be scored.
-	Gate    gate.Settings
-	Version string
+	Gate gate.Settings
+	// AddressHeader is the header the proxy in front of the API writes a
+	// caller's address to. Empty takes the connection's own.
+	AddressHeader string
+	Version       string
 }
 
 type Server struct {
@@ -134,11 +138,22 @@ func (s *Server) Gauges() metrics.Gauges {
 	return metrics.Gauges{Events: st.Events, Tokens: st.Tokens, DBBytes: st.DBBytes, People: s.store.Directory().People()}
 }
 
+// watchVerb is the verb of a watch's word on a change, which counts as proof.
+const watchVerb = "change.observed"
+
+// Sender is who posts: the source its token allows, and whether an admin
+// lets it say what a watch saw.
+type Sender struct {
+	Source  string
+	Watches bool
+}
+
 // Ingest validates and stores events for the source a token allows and
 // returns one receipt per event, in order. It is the one way a record
 // enters, shared by the single and batch routes. Valid events are stored
 // together even when others are refused.
-func (s *Server) Ingest(ctx context.Context, evs []annals.Event, source string) []annals.Receipt {
+func (s *Server) Ingest(ctx context.Context, evs []annals.Event, from Sender) []annals.Receipt {
+	source := from.Source
 	receipts := make([]annals.Receipt, len(evs))
 	var valid []annals.Event
 	var at []int
@@ -148,6 +163,12 @@ func (s *Server) Ingest(ctx context.Context, evs []annals.Event, source string) 
 			s.metrics.Refused(ctx, annals.Reason(err))
 			s.log.WarnContext(ctx, "event refused", "source", source, "reason", annals.Reason(err), "detail", err.Error(), "event_key", ev.EventKey)
 			receipts[i].Status, receipts[i].Reason, receipts[i].Error = "refused", annals.Reason(err), err.Error()
+			continue
+		}
+		if ev.Action.Verb == watchVerb && !from.Watches {
+			s.metrics.Refused(ctx, "not_a_watch")
+			s.log.WarnContext(ctx, "event refused: the token is no watch", "source", source, "event_key", ev.EventKey)
+			receipts[i].Status, receipts[i].Reason, receipts[i].Error = "refused", "not_a_watch", "only a token an admin made a watch may say what a watch saw"
 			continue
 		}
 		valid = append(valid, ev)
@@ -205,6 +226,17 @@ func (v view) events(evs []annals.Event) []annals.Event {
 func (v view) filter(f store.Filter) store.Filter {
 	f.Masked = !v.level.SeesPeople()
 	return f
+}
+
+// port guards mux. A bad list of public doors is a mistake in this package,
+// so it stops the program.
+func (s *Server) port(mux *guard.Mux, cfg guard.Config) *guard.Port {
+	cfg.Service, cfg.AddressHeader = metrics.Service, s.cfg.AddressHeader
+	p, err := guard.New(mux, cfg, s.log)
+	if err != nil {
+		panic(err)
+	}
+	return p
 }
 
 func writeJSON(w http.ResponseWriter, status int, v any) {
