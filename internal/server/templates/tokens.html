@@ -1,21 +1,20 @@
 {{define "title"}}Tokens · annals{{end}}
 {{define "content"}}
 <div class="verdict">
-  <div>
-    <h1>{{.Live}} sender {{if eq .Live 1}}token is{{else}}tokens are{{end}} live.{{if .Revoked}} <span class="quiet">{{.Revoked}} revoked.</span>{{end}}</h1>
-    <p class="lede">Each product posts with its own token, bound to one source. A token reads as <b>reader</b>, with people hidden, or as <b>pii</b>, with people shown. The secret is shown once; only its hash is kept.</p>
-  </div>
+  <h1>{{.Live}} sender {{if eq .Live 1}}token is{{else}}tokens are{{end}} live.{{if .Revoked}} <span class="quiet">{{.Revoked}} revoked.</span>{{end}}{{template "info"}}</h1>
+  <button class="add" type="button" popovertarget="issue" aria-label="Issue a token">{{template "icon" "plus"}}<span>Issue a token</span></button>
 </div>
-<section class="sheet">
-  <div class="pad"><h2>Issue a token</h2></div>
-  <form method="post" action="/tokens" class="form" style="padding-top:0">
+<div class="about" id="about" popover><p>Each product posts with its own token, bound to one source. A token reads as <b>reader</b>, with people hidden, or as <b>pii</b>, with people shown. The secret is shown once; only its hash is kept.</p></div>
+<div class="drawer" id="issue" popover>
+  <h2>Issue a token</h2>
+  <form method="post" action="/tokens" class="form">
     <label><span>Name</span><input type="text" name="name" placeholder="billing prod" required maxlength="64"></label>
     <label><span>Source it posts as</span><input type="text" name="source" placeholder="billing" required maxlength="64" pattern="[a-z0-9][a-z0-9._-]*"></label>
     <label><span>Reads as</span><select name="reads">{{range .Levels}}<option value="{{.}}">{{if eq . "pii"}}pii, people shown{{else}}reader, people hidden{{end}}</option>{{end}}</select></label>
     <button class="primary" type="submit">Issue token</button>
   </form>
-  <p class="dim small pad" style="border-top:1px solid var(--rule)">Senders post to <code>{{.URL}}/v1/events</code> with <code>Authorization: Bearer &lt;token&gt;</code>. Retention: {{range $i, $r := .Retention}}{{if $i}}, {{end}}{{$r}}{{end}}.</p>
-</section>
+  <p class="dim small">Senders post to <code>{{.URL}}/v1/events</code> with <code>Authorization: Bearer &lt;token&gt;</code>. Retention: {{range $i, $r := .Retention}}{{if $i}}, {{end}}{{$r}}{{end}}.</p>
+</div>
 <section>
   <div class="sect"><h2>Tokens <span class="count">{{len .Tokens}}</span></h2></div>
   {{if .Tokens}}
@@ -35,7 +34,7 @@
   {{end}}
   </ul>
   {{else}}
-  <p class="empty">No tokens yet. Issue one above for each product that posts.</p>
+  <p class="empty">No tokens yet. Issue one for each product that posts.</p>
   {{end}}
 </section>
 {{end}}

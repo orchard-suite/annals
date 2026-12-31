@@ -1,14 +1,10 @@
 {{define "title"}}{{targetName .Target}} · annals{{end}}
 {{define "content"}}
 {{$d := .D}}
-<p class="crumb"><a href="/records">Records</a><span aria-hidden="true">/</span><span>{{.Target.System}}</span><span aria-hidden="true">/</span><span>{{.Target.Kind}}</span></p>
 <div class="verdict">
-  <div>
-    <h1>{{if .Target.Title}}{{.Target.Title}}{{else}}A {{kindWords .Target.Kind}} in {{.Target.System}}{{end}}</h1>
-    <p class="lede">{{if .Target.Title}}{{kindWords .Target.Kind}} in {{.Target.System}} · {{end}}<code>{{.Target.ID}}</code></p>
-    <p class="lede"><b>{{count .Total}}</b> records touched it{{if $d.Window.Key}}, <b>{{count $d.Total}}</b> of them {{$d.Within}}{{else}} {{$d.Within}}{{end}}.{{if $d.Failed}} <span class="red">{{count $d.Failed}} failed.</span>{{end}}{{if $d.Refused}} <span class="amber">{{count $d.Refused}} refused.</span>{{end}}</p>
-  </div>
+  <h1><a class="back" href="/records" aria-label="Back to records">{{template "icon" "back"}}</a>{{if .Target.Title}}{{.Target.Title}}{{else}}A {{kindWords .Target.Kind}} in {{.Target.System}}{{end}}</h1>
   {{template "spans" .}}
+  <p class="lede"><b>{{count .Total}}</b> {{if eq .Total 1}}record{{else}}records{{end}} touched it{{if $d.Window.Key}}, <b>{{count $d.Total}}</b> of them {{$d.Within}}{{else}} {{$d.Within}}{{end}}.{{if $d.Failed}} <span class="red">{{count $d.Failed}} failed.</span>{{end}}{{if $d.Refused}} <span class="amber">{{count $d.Refused}} refused.</span>{{end}} {{if .Target.Title}}A {{kindWords .Target.Kind}} in {{.Target.System}}, {{end}}<code>{{.Target.ID}}</code>.</p>
 </div>
 {{template "alarm" $d}}
 {{template "pulse" (pulseOf $d true)}}

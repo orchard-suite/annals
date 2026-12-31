@@ -1,13 +1,14 @@
 {{define "title"}}Records · annals{{end}}
 {{define "content"}}
 {{$d := .D}}
-<div class="verdict">
-  <div>
-    <h1>{{count $d.Total}} {{if .Active}}matching {{end}}records {{$d.Within}}.{{if $d.Failed}} <a class="red" href="?{{range $k, $vs := .Query}}{{if and (ne $k "outcome") (ne $k "cursor")}}{{range $vs}}{{query $k}}={{query .}}&amp;{{end}}{{end}}{{end}}outcome=failed">{{count $d.Failed}} failed.</a>{{end}}{{if $d.Refused}} <a class="amber" href="?{{range $k, $vs := .Query}}{{if and (ne $k "outcome") (ne $k "cursor")}}{{range $vs}}{{query $k}}={{query .}}&amp;{{end}}{{end}}{{end}}outcome=refused">{{count $d.Refused}} refused.</a>{{end}}</h1>
-    <p class="lede">Every record, newest first. Filter by who, product, system, outcome, or verb.</p>
-  </div>
+<div class="verdict menu-row">
+  <h1>{{count $d.Total}} {{if .Active}}matching {{end}}records {{$d.Within}}.{{if $d.Failed}} <a class="red" href="?{{range $k, $vs := .Query}}{{if and (ne $k "outcome") (ne $k "cursor")}}{{range $vs}}{{query $k}}={{query .}}&amp;{{end}}{{end}}{{end}}outcome=failed">{{count $d.Failed}} failed.</a>{{end}}{{if $d.Refused}} <a class="amber" href="?{{range $k, $vs := .Query}}{{if and (ne $k "outcome") (ne $k "cursor")}}{{range $vs}}{{query $k}}={{query .}}&amp;{{end}}{{end}}{{end}}outcome=refused">{{count $d.Refused}} refused.</a>{{end}}{{template "info"}}</h1>
   {{template "spans" .}}
+  <div class="tools phone">{{template "spanmenu" .}}<button class="quiet-btn" type="button" popovertarget="filter">{{template "icon" "filter"}}Filter{{with .Active}} <b class="n">{{len .}}</b>{{end}}</button>{{if $d.Pulse}}<button class="quiet-btn" type="button" popovertarget="byday">{{template "icon" "chart"}}By {{stepName $d.Window}}</button>{{end}}</div>
 </div>
+<div class="about" id="about" popover><p>Every record, newest first. Filter by who, product, system, outcome, or verb.</p></div>
+<div class="drawer" id="filter" popover>
+<h2>Filter</h2>
 <form class="filters" method="get" action="/records" data-filter>
   <input type="hidden" name="since" value="{{.Since}}">
   {{with .Filter.TargetKind}}<input type="hidden" name="kind" value="{{.}}">{{end}}
@@ -20,9 +21,10 @@
   <label><span>Verb</span><input type="search" name="verb" value="{{.Filter.Verb}}" placeholder="file.write"></label>
   <div class="acts"><button class="primary" type="submit">Filter</button>{{if .Active}}<a class="button quiet" href="/records?since={{.Since}}">Clear</a>{{end}}</div>
 </form>
+</div>
+{{if $d.Pulse}}<div class="about chart" id="byday" popover>{{template "pulse" (pulseOf $d true)}}</div>{{end}}
 {{if .Active}}<div class="active"><span>Showing</span>{{range .Active}}<a href="{{.Drop}}" title="Remove this filter"><b>{{.Name}}</b> {{.Value}} <span aria-hidden="true">×</span></a>{{end}}</div>{{end}}
-{{if $d.Pulse}}{{template "pulse" (pulseOf $d true)}}{{end}}
-<div class="sect"><h2>Records</h2><nav class="span" aria-label="Repeats">{{$q := .Query}}<a class="{{if not .Every}}on{{end}}" href="?{{range $k, $vs := $q}}{{if and (ne $k "every") (ne $k "cursor")}}{{range $vs}}{{query $k}}={{query .}}&amp;{{end}}{{end}}{{end}}">Fold repeats</a><a class="{{if .Every}}on{{end}}" href="?{{range $k, $vs := $q}}{{if and (ne $k "every") (ne $k "cursor")}}{{range $vs}}{{query $k}}={{query .}}&amp;{{end}}{{end}}{{end}}every=1">Every record</a></nav></div>
+<div class="sect"><h2>Records</h2><div class="tools"><button class="quiet-btn wide" type="button" popovertarget="filter">{{template "icon" "filter"}}Filter{{with .Active}} <b class="n">{{len .}}</b>{{end}}</button>{{if $d.Pulse}}<button class="quiet-btn wide" type="button" popovertarget="byday">{{template "icon" "chart"}}By {{stepName $d.Window}}</button>{{end}}<nav class="span" aria-label="Repeats">{{$q := .Query}}<a class="{{if not .Every}}on{{end}}" href="?{{range $k, $vs := $q}}{{if and (ne $k "every") (ne $k "cursor")}}{{range $vs}}{{query $k}}={{query .}}&amp;{{end}}{{end}}{{end}}">Fold repeats</a><a class="{{if .Every}}on{{end}}" href="?{{range $k, $vs := $q}}{{if and (ne $k "every") (ne $k "cursor")}}{{range $vs}}{{query $k}}={{query .}}&amp;{{end}}{{end}}{{end}}every=1">Every record</a></nav></div></div>
 {{template "records" .Days}}
 {{if .Next}}<p class="more"><a class="button" href="{{.Next}}">Older records</a></p>{{end}}
 {{end}}

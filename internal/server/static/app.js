@@ -36,6 +36,8 @@
   });
 
   document.addEventListener('click', function (e) {
+    var jump = e.target.closest('[popover] a[href^="#"]');
+    if (jump) jump.closest('[popover]').hidePopover();
     var b = e.target.closest('[data-copy]');
     if (!b) return;
     navigator.clipboard.writeText(b.getAttribute('data-copy')).then(function () {
