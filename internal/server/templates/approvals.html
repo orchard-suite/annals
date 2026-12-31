@@ -1,12 +1,10 @@
 {{define "title"}}Approvals · annals{{end}}
 {{define "content"}}
 <div class="verdict">
-  <div>
-    <h1>{{if .Total}}{{count .Total}} {{if eq .Total 1}}action{{else}}actions{{end}} needed a person's yes.{{if .Pending}} <span class="amber">{{count .Pending}} still {{if eq .Pending 1}}waits{{else}}wait{{end}}.</span>{{else}} <span class="quiet">Every one was given.</span>{{end}}{{else}}No action needed a person's yes.{{end}}</h1>
-    <p class="lede">An approval is a person saying yes before an agent or system acts. This view lists every record whose authority required one.</p>
-  </div>
+  <h1>{{if .Total}}{{count .Total}} {{if eq .Total 1}}action{{else}}actions{{end}} needed a person's yes.{{if .Pending}} <span class="amber">{{count .Pending}} still {{if eq .Pending 1}}waits{{else}}wait{{end}}.</span>{{else}} <span class="quiet">Every one was given.</span>{{end}}{{else}}No action needed a person's yes.{{end}}{{template "info"}}</h1>
   {{template "spans" .}}
 </div>
+<div class="about" id="about" popover><p>An approval is a person saying yes before an agent or system acts. This view lists every record whose authority required one.</p></div>
 {{if .Total}}
 <div class="cols">
   <section><div class="sect"><h2>Given by</h2></div><div class="sheet">{{template "ranks" .Approvers}}</div></section>

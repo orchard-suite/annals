@@ -2,12 +2,11 @@
 {{define "content"}}
 {{$d := .D}}
 <div class="verdict">
-  <div>
-    <h1>{{count $d.Total}} records {{$d.Within}}. {{if $d.Total}}<span class="quiet">{{$d.RoutinePct}}% was routine.</span> {{with $d.Tallies}}Worth a look: {{range $i, $t := .}}{{if $i}}{{if $t.Last}}, and {{else}}, {{end}}{{end}}<span class="{{$t.Class}}">{{$t.Text}}</span>{{end}}.{{else}}Nothing stands out.{{end}}{{end}}</h1>
-    <p class="lede">{{count $d.Actors}} actors across {{len .Sources}} products. Anything an actor did {{.FoldAt}} times or more without a failure is folded into one routine line. <a class="jump" href="#routine">{{len $d.Folded}} routine lines, {{count $d.Routine}} records ↓</a></p>
-  </div>
+  <h1>{{if or $d.Failed $d.Refused}}{{if $d.Failed}}{{count $d.Failed}} failed{{end}}{{if and $d.Failed $d.Refused}} and {{end}}{{if $d.Refused}}{{count $d.Refused}} refused{{end}}, in {{count $d.Total}} {{if eq $d.Total 1}}record{{else}}records{{end}} {{$d.Within}}.{{else}}{{count $d.Total}} {{if eq $d.Total 1}}record{{else}}records{{end}} {{$d.Within}}.{{if $d.Total}} <span class="quiet">Nothing failed.</span>{{end}}{{end}}{{template "info"}}</h1>
   {{template "spans" .}}
+  {{if $d.Total}}<p class="lede">{{range $d.Others}}{{.Text}}, {{end}}{{$d.RoutinePct}}% routine. {{count $d.Actors}} {{if eq $d.Actors 1}}actor{{else}}actors{{end}} across {{len .Sources}} {{if eq (len .Sources) 1}}product{{else}}products{{end}}.</p>{{end}}
 </div>
+<div class="about" id="about" popover><p>Anything an actor did {{.FoldAt}} times or more without a failure is folded into one routine line. <a class="jump" href="#routine">{{len $d.Folded}} routine lines, {{count $d.Routine}} records ↓</a></p></div>
 {{template "alarm" $d}}
 {{template "pulse" (pulseOf $d false)}}
 <div class="cols">

@@ -5,28 +5,26 @@
       "for": "what happened today",
       "at": ".alarm, .pulse",
       "wide": {
-        "above": 3,
+        "above": 2,
         "starts": "failed or refused operator restarted"
       },
       "phone": {
         "above": 3,
         "starts": "failed or refused operator restarted"
-      },
-      "owed": "ORCW-404"
+      }
     },
     {
       "path": "/records?since=",
       "for": "the records",
       "at": ".sect",
       "wide": {
-        "above": 6,
-        "starts": "records fold repeats every record"
+        "above": 1,
+        "starts": ""
       },
       "phone": {
-        "above": 10,
-        "starts": "records fold repeats every record"
-      },
-      "owed": "ORCW-404"
+        "above": 2,
+        "starts": ""
+      }
     },
     {
       "path": "/events/{event}",
@@ -46,56 +44,52 @@
       "for": "what the actor did",
       "at": ".alarm, .pulse",
       "wide": {
-        "above": 4,
+        "above": 2,
         "starts": "failed or refused ion session"
       },
       "phone": {
-        "above": 5,
+        "above": 3,
         "starts": "failed or refused ion session"
-      },
-      "owed": "ORCW-404"
+      }
     },
     {
       "path": "/targets/beacon/record/tasks:42",
       "for": "what was done to it",
       "at": ".alarm, .pulse",
       "wide": {
-        "above": 4,
+        "above": 2,
         "starts": "failed or refused worth look"
       },
       "phone": {
-        "above": 5,
+        "above": 3,
         "starts": "failed or refused worth look"
-      },
-      "owed": "ORCW-404"
+      }
     },
     {
       "path": "/approvals?since=",
       "for": "the approvals",
       "at": ".cols, main .sheet",
       "wide": {
-        "above": 2,
+        "above": 1,
         "starts": "given by user waiting none"
       },
       "phone": {
-        "above": 3,
+        "above": 2,
         "starts": "given by user waiting none"
-      },
-      "owed": "ORCW-404"
+      }
     },
     {
       "path": "/tokens",
       "for": "the tokens",
       "at": ".sect",
       "wide": {
-        "above": 5,
+        "above": 1,
         "starts": "tokens"
       },
       "phone": {
-        "above": 6,
+        "above": 1,
         "starts": "tokens"
-      },
-      "owed": "ORCW-404"
+      }
     }
   ]
 }

@@ -86,6 +86,19 @@
 </nav>
 {{end}}
 
+{{/* The window switch as one button on a phone, for a page whose row has
+     other buttons beside it. */}}
+{{define "spanmenu"}}
+<button class="pick phone" type="button" popovertarget="window">{{$cur := .Since}}{{range .Spans}}{{if eq .Key $cur}}{{.Label}}{{end}}{{end}}{{template "icon" "chevron"}}</button>
+<div class="menu" id="window" popover>{{$q := .Query}}{{range .Spans}}<a href="?{{range $k, $vs := $q}}{{if and (ne $k "since") (ne $k "cursor")}}{{range $vs}}{{query $k}}={{query .}}&amp;{{end}}{{end}}{{end}}since={{.Key}}"{{if eq .Key $cur}} aria-current="true"{{end}}>{{.Label}}</a>{{end}}</div>
+{{end}}
+
+{{define "icon"}}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{{if eq . "info"}}<circle cx="12" cy="12" r="9.5"/><path d="M12 16v-4M12 8h.01"/>{{else if eq . "plus"}}<path d="M5 12h14M12 5v14"/>{{else if eq . "chevron"}}<path d="m6 9 6 6 6-6"/>{{else if eq . "back"}}<path d="m15 6-6 6 6 6"/>{{else if eq . "filter"}}<path d="M3 6h18M7 12h10M10 18h4"/>{{else if eq . "chart"}}<path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/>{{end}}</svg>{{end}}
+
+{{/* What explains a page opens from here, and never sits above what the
+     page is for (ORC-4030). The page holds the words in #about. */}}
+{{define "info"}}<button class="info" type="button" popovertarget="about" aria-label="About this page">{{template "icon" "info"}}</button>{{end}}
+
 {{/* A ranked list: who or what, how many, as a bar. */}}
 {{define "ranks"}}
 {{if .}}

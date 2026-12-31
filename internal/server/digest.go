@@ -283,6 +283,12 @@ func (d digest) Tallies() []tally {
 	return out
 }
 
+// Others is the tallies the headline does not lead with: every one but what
+// failed or was refused.
+func (d digest) Others() []tally {
+	return slices.DeleteFunc(d.Tallies(), func(t tally) bool { return t.Class != "" })
+}
+
 // LookCount is how many records the Look list stands for.
 func (d digest) LookCount() int {
 	n := 0
