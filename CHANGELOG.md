@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.12.0](https://github.com/orchard-suite/annals/compare/v1.11.0...v1.12.0) (2026-12-31)
+
+### Features
+
+* **annals:** shut every port by default ([59f24a2](https://github.com/orchard-suite/annals/commit/59f24a2b7d91703666d9a7aa8db564b5a51c60d7))
+
 ## [1.11.0](https://github.com/orchard-suite/annals/compare/v1.10.1...v1.11.0) (2026-12-31)
 
 ### Features
