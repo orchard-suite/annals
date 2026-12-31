@@ -43,8 +43,10 @@ type Store struct {
 	entropy  *ulid.MonotonicEntropy
 	inflight map[string]chan struct{}
 
-	tokMu  sync.RWMutex
-	tokens map[string]Token // live tokens by secret hash
+	tokMu sync.RWMutex
+	// tokWrite is held by whoever changes a token that exists.
+	tokWrite sync.Mutex
+	tokens   map[string]Token // live tokens by secret hash
 }
 
 var dbNameRe = regexp.MustCompile(`^[a-z][a-z0-9_]{0,62}$`)
@@ -119,6 +121,9 @@ func (s *Store) migrate(ctx context.Context) error {
 	s.masker = people.NewMasker(raw)
 	if _, err := s.LoadDirectory(ctx); err != nil {
 		return fmt.Errorf("load the people directory: %w", err)
+	}
+	if err := s.seedWatches(ctx); err != nil {
+		return fmt.Errorf("give the watch its grant: %w", err)
 	}
 	return s.loadTokens(ctx)
 }
@@ -201,6 +206,7 @@ var schema = []string{
 // of its sightings: harm, then blind, then clean. Retention prunes records,
 // never proof.
 var changeSchema = []string{
+	`ALTER TABLE tokens ADD COLUMN IF NOT EXISTS watches Bool`,
 	`ALTER TABLE records ADD COLUMN IF NOT EXISTS cause_source LowCardinality(String) DEFAULT if(cause = '', '', source)`,
 	`ALTER TABLE records ADD COLUMN IF NOT EXISTS effect_kinds Array(LowCardinality(String))`,
 	`ALTER TABLE records ADD COLUMN IF NOT EXISTS effect_blueprints Array(LowCardinality(String))`,

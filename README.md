@@ -37,7 +37,10 @@ examples `schema/examples/`.
 | PII reader | `PiiReader` (Entra `annals.PiiReader`) | People too: ids, names, emails. Keep this list short; HR approves it. Every page shown to one is logged as `people shown` and kept as a `people.view` record. |
 | Admin | `Admin` (Entra `annals.Admin`) | Everything, issues and revokes tokens, and ties an id to a person. |
 
-A token reads as `reader` or `pii`, chosen when an admin issues it.
+A token reads as `reader` or `pii`, chosen when an admin issues it. What a
+watch saw of a change (`change.observed`) counts as proof, so only a token an
+admin lets watch on the Tokens page may post it; any other is refused with
+`not_a_watch`.
 
 ## People
 
@@ -77,6 +80,12 @@ and an actor page lists every id of the person.
 | 8081, the API | products, agents, MCP clients | a bearer token Annals issued; `/healthz` open |
 | 8080, the board | people, through the estate's front door | `X-Forwarded-Email` and `X-Forwarded-Groups` |
 
+Every route on both ports is shut to whoever does not say who they are,
+before the route runs, but the short lists of public doors in `API` and
+`Session`, each with its reason. A change another site sends is refused, and
+only the board's own pages may frame it. Whoever keeps trying keys nobody
+was given, or doors nobody opens, is counted and logged.
+
 API: `POST /v1/events` (one or a batch, idempotent by `source` plus
 `event_key`), `GET /v1/events` with `since`, `until`, `actor`, `source`,
 `system`, `outcome`, `verb`, `party`, `cause`, `cause_source`, `thing` (every record that names a set of catalog entities), paged by cursor, `GET /v1/events/{id}`,
@@ -95,7 +104,7 @@ every record by day, with filters. A record's page says who, what, where,
 and with what authority, then with whom, what it touched, what set it off,
 and what it led to. An actor's page and a target's page read the same way,
 scoped to them. Then the Approvals view, and Tokens (issue for a source at
-a read level, see the secret once, revoke). Light and dark, phone-first,
+a read level, see the secret once, say which one is the watch, revoke). Light and dark, phone-first,
 with tabs along the bottom on a phone. Times are in the server's `TZ`. Browser telemetry
 through `POST /api/telemetry` as `annals-web`.
 
@@ -162,8 +171,9 @@ person in them is masked by the caller's level like any other.
 
 | Verb | Actor | Target | When |
 |---|---|---|---|
-| `token.issue` | the admin | the token (kind `token`, its id, never the secret); labels `source` and `reads` | An admin issues a token. |
+| `token.issue` | the admin | the token (kind `token`, its id, never the secret); labels `source`, `reads`, and `watches` | An admin issues a token. |
 | `token.revoke` | the admin | the token, as above | An admin revokes a live token. |
+| `token.watches` | the admin | the token, as above, with label `watches` | An admin says whether a token may say what a watch saw. |
 | `people.view` | the person, or the token (system, with `authority.token_id`) | `annals` `view` `people`; labels `level` and `door` (`board`, `api`, `mcp`) | A board page, an API read, or an MCP tool shows people. At most one per caller, level, and UTC day. |
 | `people.link` | the admin | the person (kind `person`, their directory id); the id tied to them is a party with role `alias` | An admin ties an id to a person. |
 | `people.unlink` | the admin | the person, as above | An admin unties an id. |
@@ -205,6 +215,7 @@ how Graft, Ion, Microsoft 365, and a shell post.
 | `RETENTION_DEFAULT` | `365d` | Records older than this are deleted, hourly. `0` keeps forever. |
 | `RETENTION_SOURCES` | | Per source, `beacon=90d,ion=30d`. |
 | `OTEL_EXPORTER_OTLP_ENDPOINT`, `OTEL_SERVICE_NAME` | | OTLP traces and metrics. Off when unset. |
+| `CLIENT_ADDRESS_HEADER` | | The header the proxy in front writes a caller's address to, such as `Cf-Connecting-Ip`, so each caller is counted apart. Name it only where the proxy replaces what a caller sent. |
 | `FARO_URL`, `FARO_API_KEY` | | Relay of browser telemetry. Without them batches are accepted and dropped. |
 | `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, `AZURE_FEDERATED_TOKEN_FILE`, `AZURE_AUTHORITY_HOST` | | The Entra app the people directory reads users as, by workload identity. The directory sync is off unless the first three are set. |
 | `DIRECTORY_INTERVAL` | `30m` | How often the directory reads the users who changed. |
@@ -229,7 +240,8 @@ JSON logs with `trace_id`; spans per request, per retention pass, and per
 directory pass;
 `http.server.request.duration`; `annals.build_info`;
 `annals.events.ingested` by `source` and `outcome`; `annals.events.refused`
-by `reason`; `annals.events.pruned`; `annals.self.records`, Annals' own records, by
+by `reason`; `annals.events.pruned`; `annals.auth` by `door` and `outcome` (`ok`,
+`refused`, `denied`); `annals.abuse.suspected` by `kind` (`keys`, `doors`); `annals.self.records`, Annals' own records, by
 `verb` and `outcome` (`stored`, `duplicate`, `refused`, `failed`); `annals.events`, `annals.tokens`,
 `annals.db.size` gauges; `annals.directory.passes` by outcome and the
 `annals.directory.people` gauge; `annals.browser.batches` by outcome (`relayed`,

@@ -13,7 +13,7 @@ import (
 
 	"github.com/orchard-suite/platformkit/v3/annals"
 	"github.com/orchard-suite/platformkit/v3/door"
-	"github.com/orchard-suite/platformkit/v3/telemetry"
+	"github.com/orchard-suite/platformkit/v3/guard"
 
 	"github.com/orchard-suite/annals/internal/people"
 	"github.com/orchard-suite/annals/internal/selfaudit"
@@ -83,8 +83,9 @@ func init() {
 
 // Session is the board: today, records, actors, targets, approvals, tokens,
 // and the browser telemetry relay.
-func (s *Server) Session() http.Handler {
-	mux := http.NewServeMux()
+func (s *Server) Session() *guard.Port {
+	mux := guard.NewMux()
+	public := []guard.Door{{Pattern: "GET /static/", Why: "a browser reads the board's own styles and scripts before it signs in"}}
 	static, _ := fs.Sub(staticFS, "static")
 	mux.Handle("GET /static/", http.StripPrefix("/static/", cacheFor(http.FileServerFS(static))))
 	// A device that adds the board to a Home Screen or installs it on a
@@ -96,6 +97,7 @@ func (s *Server) Session() http.Handler {
 		"/manifest.webmanifest": "application/manifest+json",
 	} {
 		mux.Handle("GET "+path, cacheFor(installFile(static, path[1:], kind)))
+		public = append(public, guard.Door{Pattern: "GET " + path, Why: "a device that installs the board reads it with no session"})
 	}
 	mux.Handle("GET /{$}", s.readers.Func(s.pageToday))
 	mux.Handle("GET /records", s.readers.Func(s.pageRecords))
@@ -107,12 +109,13 @@ func (s *Server) Session() http.Handler {
 	mux.Handle("GET /tokens", s.admins.Func(s.pageTokens))
 	mux.Handle("POST /tokens", s.admins.Wrap(door.SameOrigin(s.publicOrigin, s.log, http.HandlerFunc(s.formMintToken))))
 	mux.Handle("POST /tokens/{id}/revoke", s.admins.Wrap(door.SameOrigin(s.publicOrigin, s.log, http.HandlerFunc(s.formRevokeToken))))
+	mux.Handle("POST /tokens/{id}/watches", s.admins.Wrap(door.SameOrigin(s.publicOrigin, s.log, http.HandlerFunc(s.formTokenWatches))))
 	// Tying an id to a person changes whom every record names, so only
 	// the admin role does it.
 	mux.Handle("POST /actors/{id}/link", s.admins.Wrap(door.SameOrigin(s.publicOrigin, s.log, http.HandlerFunc(s.formLink))))
 	mux.Handle("POST /actors/{id}/unlink", s.admins.Wrap(door.SameOrigin(s.publicOrigin, s.log, http.HandlerFunc(s.formUnlink))))
 	mux.Handle("POST /api/telemetry", s.readers.Wrap(s.relay))
-	return telemetry.Handler(mux, "session")
+	return s.port(mux, guard.Config{Kind: guard.People, Public: public})
 }
 
 // installFile serves one file from the static files with the content type
@@ -576,6 +579,24 @@ func (s *Server) formRevokeToken(w http.ResponseWriter, r *http.Request) {
 		s.logRequest(r.Context(), slog.LevelInfo, "token revoked", r, "token_id", id)
 		s.audit.TokenRevoked(r.Context(), door.From(r.Context()).Email, tok)
 	}
+	http.Redirect(w, r, "/tokens", http.StatusSeeOther)
+}
+
+// formTokenWatches says whether a token may say what a watch saw.
+func (s *Server) formTokenWatches(w http.ResponseWriter, r *http.Request) {
+	id, watches := r.PathValue("id"), r.PostFormValue("watches") == "true"
+	tok, err := s.store.SetWatches(r.Context(), id, watches)
+	switch {
+	case errors.Is(err, store.ErrNotFound):
+		s.message(w, r, http.StatusNotFound, "Tokens", "There is no live token with that id.")
+		return
+	case err != nil:
+		s.logRequest(r.Context(), slog.LevelError, "token watch grant failed", r, "error", err)
+		s.message(w, r, http.StatusInternalServerError, "Tokens", "The token could not be changed.")
+		return
+	}
+	s.logRequest(r.Context(), slog.LevelInfo, "token watch grant changed", r, "token_id", id, "watches", watches)
+	s.audit.TokenWatches(r.Context(), door.From(r.Context()).Email, tok)
 	http.Redirect(w, r, "/tokens", http.StatusSeeOther)
 }
 

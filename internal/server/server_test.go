@@ -80,7 +80,7 @@ func (r *rig) ingest(names ...string) []string {
 	var ids []string
 	for _, name := range names {
 		ev := example(r.t, name)
-		rc := r.srv.Ingest(context.Background(), []annals.Event{ev}, ev.Source)[0]
+		rc := r.srv.Ingest(context.Background(), []annals.Event{ev}, Sender{Source: ev.Source, Watches: true})[0]
 		if rc.Status != "stored" {
 			r.t.Fatalf("%s: %+v", name, rc)
 		}
@@ -347,6 +347,7 @@ func TestTokenAdministration(t *testing.T) {
 			req.Header.Set(k, v)
 		}
 		if origin != "" {
+			req.Host = "annals.example.com"
 			req.Header.Set("Origin", origin)
 		}
 		c := &http.Client{CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
@@ -496,7 +497,7 @@ func TestAPersonWithNoNameIsListedByEmail(t *testing.T) {
 	r := newRig(t)
 	ev := example(t, "copilot-prompt")
 	ev.Actor.Name = ""
-	if rc := r.srv.Ingest(context.Background(), []annals.Event{ev}, ev.Source)[0]; rc.Status != "stored" {
+	if rc := r.srv.Ingest(context.Background(), []annals.Event{ev}, Sender{Source: ev.Source, Watches: true})[0]; rc.Status != "stored" {
 		t.Fatal(rc)
 	}
 	_, body := r.page("/records?since=", pii)

@@ -255,6 +255,7 @@ button.danger:hover { color: var(--red); border-color: var(--red); }
 .list { list-style: none; margin: 0; padding: 0; }
 .list li { display: flex; gap: 14px; align-items: center; padding: 14px 18px; border-top: 1px solid var(--rule); flex-wrap: wrap; }
 .list li:first-child { border-top: 0; }
+.list .two { display: flex; gap: 8px; align-items: center; }
 .list li.revoked .label { text-decoration: line-through; text-decoration-color: var(--ink3); color: var(--ink2); }
 .grow { flex: 1 1 260px; min-width: 0; }
 .label { font-weight: 600; }

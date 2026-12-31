@@ -4,7 +4,7 @@
   <h1>{{.Live}} sender {{if eq .Live 1}}token is{{else}}tokens are{{end}} live.{{if .Revoked}} <span class="quiet">{{.Revoked}} revoked.</span>{{end}}{{template "info"}}</h1>
   <button class="add" type="button" popovertarget="issue" aria-label="Issue a token">{{template "icon" "plus"}}<span>Issue a token</span></button>
 </div>
-<div class="about" id="about" popover><p>Each product posts with its own token, bound to one source. A token reads as <b>reader</b>, with people hidden, or as <b>pii</b>, with people shown. The secret is shown once; only its hash is kept.</p></div>
+<div class="about" id="about" popover><p>Each product posts with its own token, bound to one source. A token reads as <b>reader</b>, with people hidden, or as <b>pii</b>, with people shown. A token that <b>watches changes</b> may say what a change did, which counts as proof: give that to your watch alone. The secret is shown once; only its hash is kept.</p></div>
 <div class="drawer" id="issue" popover>
   <h2>Issue a token</h2>
   <form method="post" action="/tokens" class="form">
@@ -22,13 +22,19 @@
   {{range .Tokens}}
     <li class="{{if not .RevokedAt.IsZero}}revoked{{end}}">
       <div class="grow">
-        <span class="label">{{.Name}}</span> <span class="chip">{{.Source}}</span> <span class="tag">reads as {{.Reads}}</span>{{if not .RevokedAt.IsZero}} <span class="out failed">revoked {{ago .RevokedAt}}</span>{{end}}
+        <span class="label">{{.Name}}</span> <span class="chip">{{.Source}}</span> <span class="tag">reads as {{.Reads}}</span>{{if .Watches}} <span class="tag">watches changes</span>{{end}}{{if not .RevokedAt.IsZero}} <span class="out failed">revoked {{ago .RevokedAt}}</span>{{end}}
         <div class="dim small">issued {{ago .Created}}{{if .CreatedBy}} by {{.CreatedBy}}{{end}} · {{if .LastUsed.IsZero}}never used{{else}}last used {{ago .LastUsed}}{{end}} · <code>{{.ID}}</code></div>
       </div>
       {{if .RevokedAt.IsZero}}
+      <div class="two">
+      <form method="post" action="/tokens/{{.ID}}/watches">
+        <input type="hidden" name="watches" value="{{not .Watches}}">
+        <button class="button quiet" type="submit" title="A watch says what a change did, and its word counts as proof">{{if .Watches}}Stop watching{{else}}Let it watch{{end}}</button>
+      </form>
       <form method="post" action="/tokens/{{.ID}}/revoke" onsubmit="return confirm('Revoke {{.Name}}? Its sender stops at once.')">
         <button class="danger" type="submit">Revoke</button>
       </form>
+      </div>
       {{end}}
     </li>
   {{end}}
