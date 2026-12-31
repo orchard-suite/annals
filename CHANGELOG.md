@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.10.1](https://github.com/orchard-suite/annals/compare/v1.10.0...v1.10.1) (2026-12-31)
+
+### Bug Fixes
+
+* **annals:** count a page's lines in one font ([a96caf8](https://github.com/orchard-suite/annals/commit/a96caf8ef2f819c4c7a8ddfd21dfbdf98c927873))
+
 ## [1.10.0](https://github.com/orchard-suite/annals/compare/v1.9.0...v1.10.0) (2026-12-13)
 
 ### Features
